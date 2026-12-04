@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>A Jornada do Pincel</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section id="homeScreen" class="screen home-screen">
+      <video
+        id="introVideo"
+        autoplay
+        loop
+        muted
+        playsinline
+        preload="auto"
+        disablepictureinpicture
+        aria-label="Vídeo de Maria no jardim"
+      >
+        <source src="./maria_pincel.mp4" type="video/mp4">
+      </video>
+      <audio id="gameMusic" loop preload="auto">
+        <source src="./DIGIDI%20DIGIDI%20-%20DJ.ILHAM%20.mp3" type="audio/mpeg">
+      </audio>
+
+      <div id="homeActions" class="home-actions">
+        <button class="btn primary" id="playBtn">JOGAR</button>
+        <button class="btn secondary" id="levelsBtn">SELECIONAR FASE</button>
+        <button class="text-btn" id="howBtn">Como jogar?</button>
+      </div>
+    </section>
+    <button
+      class="icon-btn sound-toggle"
+      id="soundBtn"
+      type="button"
+      title="Ativar som do vídeo"
+      aria-label="Ativar som do vídeo"
+      aria-pressed="false"
+    >
+      🔇
+    </button>
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="A Jornada do Pincel">
+        <span class="brand-mark">🖌️</span>
+        <span>A Jornada <b>do Pincel</b></span>
+      </a>
+      <div class="top-actions">
+        <span class="save-status" id="saveStatus">● progresso salvo</span>
+      </div>
+    </header>
+
+    <section id="gameScreen" class="screen game-screen hidden">
+      <div class="game-heading">
+        <button class="back-btn" id="menuBtn" aria-label="Voltar à tela inicial">← Início</button>
+        <div class="level-heading">
+          <h2>Fase <span id="levelNumber">1</span></h2>
+        </div>
+      </div>
+      <div class="game-layout">
+        <div class="board-wrap">
+          <canvas id="gameCanvas" width="850" height="650" aria-label="Labirinto. Arraste o dedo para mover a personagem."></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="levelsScreen" class="screen levels-screen hidden">
+      <div class="subhead">
+        <button class="back-btn" id="levelsBackBtn">← Voltar</button>
+        <div>
+          <span class="eyebrow">SUA AVENTURA</span>
+          <h2>Escolha uma fase</h2>
+        </div>
+        <span class="progress-pill" id="unlockedCount">1 / 200 liberadas</span>
+      </div>
+      <div class="level-grid" id="levelGrid"></div>
+    </section>
+
+    <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <div class="modal-emoji" id="modalEmoji">🌸</div>
+        <h2 id="modalTitle">Como jogar</h2>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-actions" id="modalActions"></div>
+      </div>
+    </div>
+
+    <footer>Feito para explorar, aprender o caminho e colorir o dia. <span>🌈</span></footer>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
