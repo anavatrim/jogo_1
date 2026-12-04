@@ -76,6 +76,8 @@ function show(screen) {
 
 function returnHome() {
   clearControls();
+  cancelAnimationFrame(raf);
+  raf = 0;
   show(home);
 
   introVideo.play().catch((error) => {
@@ -95,6 +97,7 @@ function openModal(emoji, title, body, buttons) {
     const element = document.createElement("button");
     element.className = `btn ${button.primary ? "primary" : "secondary"}`;
     element.textContent = button.label;
+
     element.onclick = () => {
       closeModal();
       button.action?.();
@@ -121,15 +124,23 @@ function clearControls() {
 function startLevel(number) {
   if (number > progress.unlocked) return;
 
-  const enteringGame = game.classList.contains("hidden");
+  clearControls();
+
+  cancelAnimationFrame(raf);
+  raf = 0;
+  lastFrame = 0;
+
   current = number;
+
   engine = new Engine(buildLevel(number), handleEngineEvent);
+
   $("levelNumber").textContent = number;
 
   show(game);
   resizeCanvas();
 
-  if (enteringGame) playGameMusic(true);
+  playGameMusic(true);
+
   drawLoop();
 }
 
@@ -142,14 +153,13 @@ function handleEngineEvent(event) {
     openModal(
       "💫",
       "Ops! Você encostou em um objeto!",
-      "Você voltou ao último checkpoint seguro. Ao continuar, os objetos retomam o movimento. Espere o momento certo e tente novamente!",
+      "Não desanime! Tente novamente desde o início desta fase.",
       [
         {
-          label: "CONTINUAR",
+          label: "🔄 REFAZER FASE",
           primary: true,
           action: () => {
-            engine.paused = false;
-            playGameMusic();
+            startLevel(current);
           },
         },
       ],
@@ -158,21 +168,34 @@ function handleEngineEvent(event) {
 
   if (event === "win") {
     clearControls();
-    progress.completed = [...new Set([...progress.completed, current])];
-    progress.unlocked = Math.min(200, Math.max(progress.unlocked, current + 1));
+
+    progress.completed = [
+      ...new Set([...progress.completed, current]),
+    ];
+
+    progress.unlocked = Math.min(
+      200,
+      Math.max(progress.unlocked, current + 1),
+    );
+
     persist();
 
     openModal(
       "🎉",
       "Você conseguiu!",
-      "Parabéns! Você conseguiu pegar o pincel! A próxima aventura já está liberada.",
+      "Parabéns! Você conseguiu pegar o pincel!",
       [
         {
           label: current === 200 ? "JOGAR NOVAMENTE" : "PRÓXIMA FASE",
           primary: true,
-          action: () => startLevel(current === 200 ? 200 : current + 1),
+          action: () => {
+            startLevel(current === 200 ? 200 : current + 1);
+          },
         },
-        { label: "VOLTAR AO MENU", action: returnHome },
+        {
+          label: "VOLTAR AO MENU",
+          action: returnHome,
+        },
       ],
     );
   }
@@ -184,11 +207,19 @@ function drawLoop() {
 
   const loop = (now) => {
     if (engine && !game.classList.contains("hidden")) {
-      const deltaTime = lastFrame ? Math.min((now - lastFrame) / 1000, 0.04) : 0;
+      const deltaTime = lastFrame
+        ? Math.min((now - lastFrame) / 1000, 0.04)
+        : 0;
+
       lastFrame = now;
 
-      engine.update(deltaTime, { ...keys, target: pointerTarget });
+      engine.update(deltaTime, {
+        ...keys,
+        target: pointerTarget,
+      });
+
       renderer.draw(engine);
+
       raf = requestAnimationFrame(loop);
     }
   };
@@ -198,6 +229,7 @@ function drawLoop() {
 
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
+
   if (!rect.width || !rect.height) return;
 
   const ratio = window.devicePixelRatio || 1;
@@ -207,6 +239,7 @@ function resizeCanvas() {
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
+
     renderer.ctx.imageSmoothingEnabled = true;
 
     if (engine) renderer.draw(engine);
@@ -223,12 +256,14 @@ function canvasTarget(event) {
 }
 
 function togglePause() {
-  if (!engine) return;
+  if (!engine || !game.classList.contains("hidden") === false) return;
 
   engine.paused = !engine.paused;
 
   if (engine.paused) {
+    clearControls();
     gameMusic.pause();
+
     openModal(
       "⏸️",
       "Jogo pausado",
@@ -249,12 +284,15 @@ function togglePause() {
 
 function renderLevels() {
   const grid = $("levelGrid");
+
   grid.replaceChildren();
+
   $("unlockedCount").textContent = `${progress.unlocked} / 200 liberadas`;
 
   for (let number = 1; number <= 200; number++) {
     const completed = progress.completed.includes(number);
     const locked = number > progress.unlocked;
+
     const button = document.createElement("button");
 
     button.className = [
@@ -265,11 +303,19 @@ function renderLevels() {
     ]
       .filter(Boolean)
       .join(" ");
+
     button.disabled = locked;
+
     button.innerHTML = `${number}${
-      completed ? "<span>✓ concluída</span>" : locked ? "<span>🔒 bloqueada</span>" : ""
+      completed
+        ? "<span>✓ concluída</span>"
+        : locked
+          ? "<span>🔒 bloqueada</span>"
+          : ""
     }`;
+
     button.onclick = () => startLevel(number);
+
     grid.append(button);
   }
 }
@@ -289,6 +335,7 @@ window.addEventListener("resize", resizeCanvas);
 
 if ("ResizeObserver" in window) {
   const canvasResizeObserver = new ResizeObserver(resizeCanvas);
+
   canvasResizeObserver.observe(game.querySelector(".game-layout"));
 }
 
@@ -300,13 +347,18 @@ window.addEventListener("keydown", (event) => {
     keys[key] = true;
   }
 
-  if (event.key === "Escape" && engine && !game.classList.contains("hidden")) {
+  if (
+    event.key === "Escape" &&
+    engine &&
+    !game.classList.contains("hidden")
+  ) {
     togglePause();
   }
 });
 
 window.addEventListener("keyup", (event) => {
   const key = keyMap[event.key];
+
   if (key) keys[key] = false;
 });
 
@@ -320,7 +372,9 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 
 canvas.addEventListener("pointermove", (event) => {
-  if (pointerTarget) pointerTarget = canvasTarget(event);
+  if (pointerTarget) {
+    pointerTarget = canvasTarget(event);
+  }
 });
 
 canvas.addEventListener("pointerup", () => {
@@ -332,8 +386,13 @@ canvas.addEventListener("pointercancel", () => {
 });
 
 $("playBtn").onclick = () => {
-  const firstAvailableLevel = progress.completed.length ? progress.unlocked : 1;
-  startLevel(Math.min(progress.unlocked, Math.max(1, firstAvailableLevel)));
+  const firstAvailableLevel = progress.completed.length
+    ? progress.unlocked
+    : 1;
+
+  startLevel(
+    Math.min(progress.unlocked, Math.max(1, firstAvailableLevel))
+  );
 };
 
 $("levelsBtn").onclick = () => {
