@@ -50,6 +50,7 @@ function updateSoundButton() {
   soundButton.setAttribute("aria-pressed", String(!muted));
 }
 
+
 function show(screen) {
   [home, game, levels].forEach((currentScreen) => {
     currentScreen.classList.add("hidden");
@@ -65,7 +66,7 @@ function show(screen) {
     introVideo.muted = true;
     introVideo.pause();
 
-    if (screen !== game) {
+    if (screen === levels) {
       gameMusic.pause();
       gameMusic.currentTime = 0;
     }
@@ -139,7 +140,7 @@ function startLevel(number) {
   show(game);
   resizeCanvas();
 
-  playGameMusic(true);
+  playGameMusic();
 
   drawLoop();
 }
